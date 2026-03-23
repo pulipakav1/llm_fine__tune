@@ -1,0 +1,75 @@
+name: eval-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  unit-tests:
+    name: Unit tests (no GPU needed)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install pytest rouge-score pydantic fastapi
+
+      - name: Run unit tests
+        run: pytest tests/ -v --tb=short
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install ruff
+      - run: ruff check train/ serve/ eval/ tests/ --ignore E501
+
+  # ── GPU eval job (runs on self-hosted or skipped in CI) ────────────────────
+  # Uncomment and configure a self-hosted GPU runner to enable full eval gate.
+  #
+  # eval-regression:
+  #   name: ROUGE regression gate
+  #   runs-on: [self-hosted, gpu]
+  #   needs: unit-tests
+  #   env:
+  #     HF_TOKEN: ${{ secrets.HF_TOKEN }}
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - name: Install deps
+  #       run: pip install -r requirements.txt
+  #     - name: Run benchmark
+  #       run: |
+  #         python eval/benchmark.py \
+  #           --adapter checkpoints/best/lora_adapter \
+  #           --n_samples 50 \
+  #           --output eval/ci_results.json
+  #     - name: Assert ROUGE-L >= 0.45
+  #       run: |
+  #         python -c "
+  #         import json, sys
+  #         r = json.load(open('eval/ci_results.json'))
+  #         score = r['rouge_l_mean']
+  #         print(f'ROUGE-L: {score:.3f}')
+  #         sys.exit(0 if score >= 0.45 else 1)
+  #         "

@@ -1,0 +1,30 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+.venv/
+venv/
+
+# Model weights — don't commit to git, push to HF Hub instead
+checkpoints/
+*.bin
+*.safetensors
+*.pt
+
+# MLflow local runs
+mlruns/
+mlartifacts/
+
+# Eval outputs
+eval/results_*.json
+
+# Chroma / vector stores
+chroma_db/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,32 @@
+# config.yaml — Mistral 7B LoRA fine-tuning on A100 (80GB)
+# This is the Run 1 (baseline) config.
+# For Run 2: set learning_rate: 5.0e-5
+# For Run 3 (best): use whichever lr won, set num_train_epochs: 3
+
+model_name: "mistralai/Mistral-7B-Instruct-v0.3"
+
+# ── LoRA ──────────────────────────────────────────────────────────────────────
+# A100 allows full bf16 — no QLoRA/4-bit needed
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules:
+  - q_proj
+  - v_proj
+  - k_proj
+  - o_proj
+
+# ── Training ──────────────────────────────────────────────────────────────────
+# A100 80GB: batch_size=16 uses ~38GB, plenty of headroom
+per_device_train_batch_size: 16
+per_device_eval_batch_size: 8
+gradient_accumulation_steps: 2         # effective batch = 32
+num_train_epochs: 2                    # ~2 hrs on A100 for Run 1
+learning_rate: 2.0e-4
+bf16: true                             # A100 native, faster than fp16
+warmup_ratio: 0.03
+lr_scheduler_type: "cosine"
+max_length: 1024
+
+# ── Logging ───────────────────────────────────────────────────────────────────
+logging_steps: 10
